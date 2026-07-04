@@ -5,4 +5,5 @@ export default defineCliConfig({
     projectId: 'zfkuuqdq',
     dataset: 'production',
   },
+  studioHost: 'icventurestudio',
 })
