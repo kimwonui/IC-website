@@ -239,7 +239,7 @@ function CardRail({ items, idPrefix }) {
                 {it.appIcon ? (
                   <div className="card__app-wrap">
                     <img className="card__app-icon" src={it.appIcon} alt={it.title} loading="lazy" />
-                    <div className="card__app-caption">KEYGLO · 키글로</div>
+                    <div className="card__app-caption">{it.appCaption || "KEYGLO · 키글로"}</div>
                   </div>
                 ) : it.coverImage ? (
                   <img className="card__cover-img" src={it.coverImage} alt={it.title} loading="lazy" />
@@ -313,9 +313,13 @@ function RailArrows({ idPrefix }) {
 
 }
 
-/* ====== Photo helper — uses window.IC_PHOTOS (base64 data URLs) ====== */
-const photoSrc = (key) =>
-  (typeof window !== "undefined" && window.IC_PHOTOS && window.IC_PHOTOS[key]) || null;
+/* ====== Photo helper — uses window.IC_PHOTOS (base64 data URLs), or a
+   direct https URL (Sanity CDN image) when photoKey is already a URL ====== */
+const photoSrc = (key) => {
+  if (!key) return null;
+  if (key.startsWith("http")) return key;
+  return (typeof window !== "undefined" && window.IC_PHOTOS && window.IC_PHOTOS[key]) || null;
+};
 
 const Photo = ({ photoKey, alt = "" }) => {
   const src = photoSrc(photoKey);
@@ -327,6 +331,81 @@ const Photo = ({ photoKey, alt = "" }) => {
     </>);
 
 };
+
+/* ====== Sanity CMS integration ======
+   Reads Challenges/Projects/Magazine content from Sanity (projectId zfkuuqdq,
+   dataset "production", public read — no token needed client-side). Each
+   section starts from its hardcoded fallback array below and swaps in the
+   live Sanity data once the fetch resolves, so the page always renders
+   correctly on first paint and even if the fetch fails. */
+/* Plain fetch against Sanity's public query API (apicdn = CDN-cached reads,
+   no auth needed since the dataset has public read access) — avoids pulling
+   in the @sanity/client package, which assumes a bundler/Node environment
+   and breaks when loaded straight from a CDN in a buildless page. */
+function sanityQuery(groqQuery, params) {
+  const url = new URL("https://zfkuuqdq.apicdn.sanity.io/v2024-01-01/data/query/production");
+  url.searchParams.set("query", groqQuery);
+  Object.entries(params || {}).forEach(([k, v]) => url.searchParams.set("$" + k, JSON.stringify(v)));
+  return fetch(url).then((res) => {
+    if (!res.ok) throw new Error("Sanity query failed: " + res.status);
+    return res.json();
+  }).then((body) => body.result);
+}
+
+/* Builds a Sanity CDN image URL straight from an image field's asset _ref
+   ("image-<id>-<w>x<h>-<ext>"), avoiding an extra @sanity/image-url dep. */
+function sanityImageUrl(image, width) {
+  const ref = image && image.asset && image.asset._ref;
+  if (!ref) return null;
+  const m = ref.match(/^image-([a-f0-9]+)-(\d+)x(\d+)-(\w+)$/);
+  if (!m) return null;
+  const [, id, w, h, fmt] = m;
+  const q = width ? `?w=${width}&auto=format` : "?auto=format";
+  return `https://cdn.sanity.io/images/zfkuuqdq/production/${id}-${w}x${h}.${fmt}${q}`;
+}
+
+const mapChallengeDoc = (d) => ({
+  title: d.title, cat: d.cat, meta: d.meta, tag: d.tag,
+  placeholder: d.placeholder, photo: sanityImageUrl(d.image, 900) || undefined });
+
+
+const mapProjectDoc = (d) => {
+  const base = { title: d.title, cat: d.cat, meta: d.meta, tag: d.tag, live: !!d.live, placeholder: d.placeholder };
+  if (d.mediaType === "appIcon" && d.appIcon) {
+    return { ...base, appIcon: sanityImageUrl(d.appIcon, 600), appCaption: d.appCaption };
+  }
+  if (d.mediaType === "coverImage" && d.coverImage) {
+    return { ...base, coverImage: sanityImageUrl(d.coverImage, 900) };
+  }
+  return base;
+};
+
+const mapMagTileDoc = (d) => ({
+  mod: d.mod || "", label: d.label, photo: sanityImageUrl(d.image, 900) || undefined });
+
+
+/* Fetches `*[_type == type] | order(order asc)`, maps each doc with
+   `mapDoc`, and swaps in over `fallback` once resolved. Never clears the
+   fallback on error or an empty result set. */
+function useSanityItems(type, mapDoc, fallback) {
+  const [items, setItems] = useState(fallback);
+  useEffect(() => {
+    let cancelled = false;
+    sanityQuery("*[_type == $type] | order(order asc)", { type }).
+    then((docs) => {
+      if (!cancelled && Array.isArray(docs) && docs.length > 0) {
+        setItems(docs.map(mapDoc));
+      }
+    }).
+    catch((err) => {
+      console.error("Sanity fetch failed for", type, err);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [type]);
+  return items;
+}
 
 /* ====== Challenges ====== */
 const CHALLENGES = [
@@ -341,6 +420,7 @@ const CHALLENGES = [
 
 
 function ChallengesSection() {
+  const challenges = useSanityItems("challenge", mapChallengeDoc, CHALLENGES);
   return (
     <section className="section" id="challenges" data-screen-label="Challenges">
       <div className="container">
@@ -358,7 +438,7 @@ function ChallengesSection() {
           </div>
         </div>
         <div className="reveal">
-          <CardRail items={CHALLENGES} idPrefix="ch" />
+          <CardRail items={challenges} idPrefix="ch" />
         </div>
       </div>
     </section>);
@@ -376,6 +456,7 @@ const PROJECTS = [
 
 
 function ProjectsSection() {
+  const projects = useSanityItems("project", mapProjectDoc, PROJECTS);
   return (
     <section className="section" id="projects" data-screen-label="Projects" style={{ borderTop: "1px solid var(--hairline)" }}>
       <div className="container">
@@ -393,7 +474,7 @@ function ProjectsSection() {
           </div>
         </div>
         <div className="reveal">
-          <CardRail items={PROJECTS} idPrefix="pj" />
+          <CardRail items={projects} idPrefix="pj" />
         </div>
       </div>
     </section>);
@@ -416,6 +497,7 @@ const MAG_TILES = [
 
 
 function MagazineSection() {
+  const tiles = useSanityItems("magazineTile", mapMagTileDoc, MAG_TILES);
   return (
     <section className="section" id="magazine" data-screen-label="Magazine" style={{ borderTop: "1px solid var(--hairline)" }}>
       <div className="container">
@@ -434,7 +516,7 @@ function MagazineSection() {
         </div>
 
         <div className="mag-grid reveal">
-          {MAG_TILES.map((t, i) =>
+          {tiles.map((t, i) =>
           <div key={i} className={"mag-tile " + (t.mod ? "mag-tile--" + t.mod : "")}>
               {t.photo ? <Photo photoKey={t.photo} alt={t.label} /> : <Placeholder label={t.label} />}
               {i % 3 === 0 && <LogoLarge className="mag-tile__wm" />}
