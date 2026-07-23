@@ -1,21 +1,22 @@
 /* IC website — single-page React prototype */
-const { useState, useEffect, useRef, useCallback } = React;
+import { useState, useEffect, useRef, useCallback } from "react";
+import IC_PHOTOS from "./photos.js";
 
 /* ====== Logo (official IC mark — uploaded by user) ====== */
 const Logo = ({ size = 28, className = "" }) =>
-<img src="assets/ic-symbol.png?v=2" alt="IC" className={className}
+<img src="/assets/ic-symbol.png?v=2" alt="IC" className={className}
 style={{ height: size, width: "auto", display: "block" }} />;
 
 
 const LogoLarge = ({ className = "" }) =>
-<img src="assets/ic-symbol.png?v=2" alt="" className={className} aria-hidden="true" />;
+<img src="/assets/ic-symbol.png?v=2" alt="" className={className} aria-hidden="true" />;
 
 
 /* Symbol + "Infinite Challenge" wordmark composed inline so the text matches
    the site's typography exactly (no baked-in font in the image). */
 const Banner = ({ size = 26, className = "" }) =>
 <span className={"brand " + className} style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
-    <img src="assets/ic-symbol.png?v=2" alt="" aria-hidden="true"
+    <img src="/assets/ic-symbol.png?v=2" alt="" aria-hidden="true"
   style={{ height: size, width: "auto", display: "block" }} />
     <span className="brand__word" style={{ fontSize: Math.round(size * 0.58) }}>Infinite Challenge</span>
   </span>;
@@ -318,7 +319,7 @@ function RailArrows({ idPrefix }) {
 const photoSrc = (key) => {
   if (!key) return null;
   if (key.startsWith("http")) return key;
-  return (typeof window !== "undefined" && window.IC_PHOTOS && window.IC_PHOTOS[key]) || null;
+  return IC_PHOTOS[key] || null;
 };
 
 const Photo = ({ photoKey, alt = "" }) => {
@@ -447,11 +448,11 @@ function ChallengesSection() {
 
 /* ====== Projects ====== */
 const PROJECTS = [
-{ title: "KEYGLO KEYBOARD", cat: "App", meta: "2026 · 키글로 · 한↔영 키보드", live: true, placeholder: "// IC.APP\nv1.0", appIcon: "assets/keyglo-icon.png" },
-{ title: "Drone Manufacturing", cat: "Build", meta: "2025 · 자체 제작 · FPV", tag: "HARDWARE", placeholder: "// DRONE\nFPV", coverImage: "assets/drone.jpg" },
+{ title: "KEYGLO KEYBOARD", cat: "App", meta: "2026 · 키글로 · 한↔영 키보드", live: true, placeholder: "// IC.APP\nv1.0", appIcon: "/assets/keyglo-icon.png" },
+{ title: "Drone Manufacturing", cat: "Build", meta: "2025 · 자체 제작 · FPV", tag: "HARDWARE", placeholder: "// DRONE\nFPV", coverImage: "/assets/drone.jpg" },
 { title: "RC Car Build & Sell", cat: "Product", meta: "2025 · 제작 · 판매 진행 중", live: true, placeholder: "// RC.CAR\nBUILD/SELL" },
-{ title: "Content Channel", cat: "Content", meta: "2025 · 유튜브 · 인스타", tag: "MEDIA", placeholder: "// MEDIA\nYT / IG", coverImage: "assets/content-channel.jpg" },
-{ title: "Movie Filming", cat: "Film", meta: "2026 · 단편 영상 제작", tag: "CINEMA", placeholder: "// FILM\nCINEMA", coverImage: "assets/movie-filming.jpg" },
+{ title: "Content Channel", cat: "Content", meta: "2025 · 유튜브 · 인스타", tag: "MEDIA", placeholder: "// MEDIA\nYT / IG", coverImage: "/assets/content-channel.jpg" },
+{ title: "Movie Filming", cat: "Film", meta: "2026 · 단편 영상 제작", tag: "CINEMA", placeholder: "// FILM\nCINEMA", coverImage: "/assets/movie-filming.jpg" },
 { title: "Drone Pilot License", cat: "Education", meta: "2025 · 촬영·레이싱 드론 자격증", tag: "LICENSE", placeholder: "// PILOT\nLICENSE" }];
 
 
@@ -604,6 +605,7 @@ function Footer() {
 /* ====== App root ====== */
 function App() {
   const ref = useReveal();
+
   return (
     <div ref={ref}>
       <Nav />
@@ -614,8 +616,8 @@ function App() {
       <MagazineSection />
       <Motto />
       <Footer />
-    </div>);
-
+    </div>
+  );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+export default App;
