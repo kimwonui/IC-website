@@ -768,3 +768,47 @@ img, svg { display: block; }
   filter: grayscale(1);
 }
 .ph span { line-height: 1.5; }
+
+/* Black & white images → color when card is hovered */
+.photo,
+.card__cover-img,
+.card__app-icon {
+  filter: grayscale(100%);
+  transition: filter 0.3s ease;
+}
+
+.card:hover .photo,
+.card:hover .card__cover-img,
+.card:hover .card__app-icon {
+  filter: grayscale(0%);
+}
+
+/* ===== Language Toggle ===== */
+
+.language-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.language-toggle button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.2s ease;
+}
+
+.language-toggle button:hover {
+  opacity: 0.75;
+}
+
+.language-toggle button.active {
+  opacity: 1;
+}
