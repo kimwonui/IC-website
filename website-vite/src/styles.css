@@ -769,17 +769,14 @@ img, svg { display: block; }
 }
 .ph span { line-height: 1.5; }
 
-/* Black & white images → color when card is hovered */
-.photo,
-.card__cover-img,
-.card__app-icon {
+/* ===== Magazine image hover effect only ===== */
+
+.mag-tile .photo {
   filter: grayscale(100%);
   transition: filter 0.3s ease;
 }
 
-.card:hover .photo,
-.card:hover .card__cover-img,
-.card:hover .card__app-icon {
+.mag-tile:hover .photo {
   filter: grayscale(0%);
 }
 
